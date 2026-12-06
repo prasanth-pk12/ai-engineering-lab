@@ -1,0 +1,6 @@
+vm: api-prod-03 (region: blr-1)
+window: last 15 minutes, 1-minute samples
+cpu_percent: 35,36,38,41,44,47,52,58,64,71,69,30,28,33,36
+memory_used_percent: 71,74,78,82,86,89,92,95,97,98,99,41,44,48,52
+swap_used_percent: 20,24,31,40,52,63,77,90,98,100,100,5,5,6,6
+service_restarts: 0,0,0,0,0,0,0,0,0,0,1,1,1,1,1

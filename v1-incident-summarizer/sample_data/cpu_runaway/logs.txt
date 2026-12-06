@@ -1,0 +1,9 @@
+2026-12-05T11:20:01Z cron[611]: (batch) CMD (/usr/bin/python3 /opt/jobs/reindex.py --full)
+2026-12-05T11:20:02Z reindex[7302]: INFO  starting full reindex of catalog
+2026-12-05T11:21:44Z reindex[7302]: WARN  slow regex on record 18827, 5210ms
+2026-12-05T11:23:10Z reindex[7302]: WARN  slow regex on record 18827, 5340ms
+2026-12-05T11:24:36Z reindex[7302]: WARN  slow regex on record 18827, 5188ms
+2026-12-05T11:26:02Z reindex[7302]: WARN  slow regex on record 18827, 5402ms
+2026-12-05T11:30:00Z cron[611]: (batch) CMD (/usr/bin/python3 /opt/jobs/reindex.py --full)
+2026-12-05T11:30:01Z reindex[7544]: INFO  starting full reindex of catalog
+2026-12-05T11:31:50Z reindex[7544]: WARN  slow regex on record 18827, 5260ms

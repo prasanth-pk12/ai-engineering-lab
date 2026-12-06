@@ -1,0 +1,11 @@
+2026-12-05T09:41:12Z nginx[812]: 2026/12/05 09:41:12 [error] write() to "/var/log/nginx/access.log" failed (28: No space left on device)
+2026-12-05T09:41:14Z app[2201]: WARN  request handled in 940ms path=/api/orders
+2026-12-05T09:42:03Z logrotate[4410]: error: error writing to /var/log/app/app.log: No space left on device
+2026-12-05T09:42:30Z app[2201]: ERROR failed to write session file /var/lib/app/sessions/9f2c: No space left on device
+2026-12-05T09:43:01Z postgres[1190]: PANIC:  could not write to file "pg_wal/xlogtemp.1190": No space left on device
+2026-12-05T09:43:02Z systemd[1]: postgresql.service: Main process exited, code=exited, status=2/INVALIDARGUMENT
+2026-12-05T09:43:02Z systemd[1]: postgresql.service: Failed with result 'exit-code'.
+2026-12-05T09:43:20Z app[2201]: ERROR database connection refused host=localhost port=5432
+2026-12-05T09:43:21Z app[2201]: ERROR database connection refused host=localhost port=5432
+2026-12-05T09:44:10Z nginx[812]: 2026/12/05 09:44:10 [error] 812#812: *9182 upstream prematurely closed connection while reading response header
+2026-12-05T09:45:00Z monitor[330]: /var/log/app/debug.log size=41G (growing)

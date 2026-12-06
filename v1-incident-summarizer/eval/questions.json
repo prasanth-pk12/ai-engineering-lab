@@ -1,0 +1,12 @@
+[
+  {"q": "CPU has been pegged at 95% for 15 minutes. How do I find which thread is burning it?", "source": "high-cpu-runaway-process", "fact": "top -H"},
+  {"q": "The kernel killed a process and memory is exhausted. Where do I see that?", "source": "memory-oom-killer", "fact": "dmesg"},
+  {"q": "Writes fail with ENOSPC. How do I find what is eating the space?", "source": "data-volume-full", "fact": "du -xh"},
+  {"q": "df shows free space but I still cannot create files", "source": "data-volume-full", "fact": "df -i"},
+  {"q": "The service restarts every few seconds and then systemd stops trying", "source": "service-crash-loop", "fact": "StartLimitBurst"},
+  {"q": "Intermittent packet loss between two VMs, how do I measure it?", "source": "network-packet-loss", "fact": "mtr"},
+  {"q": "New connections are dropped and the kernel log says the table is full", "source": "network-packet-loss", "fact": "nf_conntrack"},
+  {"q": "Hundreds of Failed password lines from one address in the auth log", "source": "ssh-brute-force", "fact": "fail2ban"},
+  {"q": "The VM does not answer ping or ssh. Should I reboot straight away?", "source": "vm-unresponsive-hung", "fact": "console"},
+  {"q": "The disk is full and the journal is huge, how do I shrink it?", "source": "data-volume-full", "fact": "journalctl --vacuum-size"}
+]

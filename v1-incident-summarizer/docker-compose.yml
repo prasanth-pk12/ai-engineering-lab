@@ -1,0 +1,47 @@
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: incident
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-incident_dev}
+      POSTGRES_DB: incident_lab
+    ports:
+      - "5433:5432"          # 5433 on the host: 5432 is taken by the local Postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U incident -d incident_lab"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://incident:${POSTGRES_PASSWORD:-incident_dev}@db:5432/incident_lab
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/work              # edit on the host, run in the container
+      - hf_cache:/hf_cache   # embedding model downloads once
+    command: uvicorn app.api:app --host 0.0.0.0 --port 8000 --reload
+
+  ui:
+    build: .
+    environment:
+      API_URL: http://app:8000   # the UI calls the API container over the internal network
+    depends_on:
+      - app
+    ports:
+      - "8501:8501"
+    volumes:
+      - .:/work
+    command: streamlit run ui/streamlit_app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
+
+volumes:
+  pgdata:
+  hf_cache:
