@@ -18,6 +18,7 @@ EXAMPLES = {
     "Out of memory: is vm-batch-03 running out of memory?": "Is vm-batch-03 running out of memory?",
     "Healthy: is vm-web-01 okay?": "Is vm-web-01 okay?",
     "Stopped VM: what happened to vm-gw-04?": "What happened to vm-gw-04?",
+    "Fleet: list all my VMs": "List all my VMs.",
     "Bad VM id: why is vm-nope-99 slow? (break it 1)": "Why is vm-nope-99 slow?",
 }
 FAULT_MODES = {

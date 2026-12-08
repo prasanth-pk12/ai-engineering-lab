@@ -5,6 +5,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+OPENROUTER_API_KEY_FALLBACK = os.environ.get("OPENROUTER_API_KEY_FALLBACK")  # used if the first key fails
+OPENROUTER_API_KEYS = [k for k in (OPENROUTER_API_KEY, OPENROUTER_API_KEY_FALLBACK) if k]
 # Must support tool calling (and JSON mode, for the final report). `python -m scripts.probe_tools` checks
 # which free models work right now. v1's default, particle-ai/particle-1:free, was rate limited (429) on
 # tool requests, while this one answered in seconds.

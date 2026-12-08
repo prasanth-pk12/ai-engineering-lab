@@ -40,3 +40,17 @@ async def test_bad_arguments_are_rejected_by_mcp_validation():
     async with Client(mcp) as client:
         result = await client.call_tool("get_cpu_metrics", {"vm_id": "vm-web-01", "minutes": 9999})
     assert result.is_error
+
+
+async def test_errors_raised_inside_an_mcp_session_keep_their_real_type():
+    """The MCP client wraps body errors in an ExceptionGroup. open_tools must hand back the original."""
+    import pytest
+
+    from assistant.toolsource import open_tools
+
+    class ModelRateLimited(Exception):
+        pass
+
+    with pytest.raises(ModelRateLimited):
+        async with open_tools("mcp", mcp):
+            raise ModelRateLimited("HTTP 429 from the model API")

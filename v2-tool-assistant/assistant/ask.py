@@ -18,6 +18,7 @@ import time
 from pydantic import ValidationError
 
 from assistant import config
+from assistant.llm_client import shared_client
 from assistant.schema import AskResponse, IncidentReport, ToolTrace, Usage
 from vmtools.runner import ToolOutcome, error_json
 
@@ -53,21 +54,9 @@ class TruncatedOutput(AskError):
 
 
 def make_client():
-    from openrouter import OpenRouter
-    from openrouter.utils import BackoffStrategy, RetryConfig
-
-    if not config.OPENROUTER_API_KEY:
+    if not config.OPENROUTER_API_KEYS:
         raise AskError("OPENROUTER_API_KEY is not set (put it in .env)")
-    return OpenRouter(
-        api_key=config.OPENROUTER_API_KEY,
-        timeout_ms=config.LLM_TIMEOUT_MS,
-        retry_config=RetryConfig(
-            "backoff",
-            BackoffStrategy(initial_interval=1_000, max_interval=10_000, exponent=2.0, max_elapsed_time=60_000),
-            retry_connection_errors=True,
-            status_codes_override=["429", "500", "502", "503", "504"],
-        ),
-    )
+    return shared_client(config.OPENROUTER_API_KEYS, timeout_ms=config.LLM_TIMEOUT_MS)
 
 
 def _strip_fences(text: str) -> str:

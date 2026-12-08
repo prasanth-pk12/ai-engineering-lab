@@ -6,6 +6,7 @@
 LocalTools runs the functions in vmtools directly. McpTools asks an MCP server to run them.
 Everything above this file (the ask loop) does not know which one it has.
 """
+import contextlib
 import json
 import time
 
@@ -30,8 +31,8 @@ class LocalTools:
 
 
 class McpTools:
-    def __init__(self, url: str):
-        self.url = url
+    def __init__(self, url):
+        self.url = url  # a URL, or (in tests) an in-process MCPServer
         self._client: Client | None = None
 
     async def __aenter__(self):
@@ -87,5 +88,22 @@ class McpTools:
         return done(not result.is_error, content, arguments, code)
 
 
-def open_tools(via: str, mcp_url: str):
-    return McpTools(mcp_url) if via == "mcp" else LocalTools()
+def _first_leaf(exc: BaseException) -> BaseException:
+    while isinstance(exc, BaseExceptionGroup) and exc.exceptions:
+        exc = exc.exceptions[0]
+    return exc
+
+
+@contextlib.asynccontextmanager
+async def open_tools(via: str, mcp_url):
+    """Open a tool source for the length of one question.
+
+    The MCP client runs inside an anyio task group, which wraps any error raised in the body (for example
+    the model API's HTTP 429) in an ExceptionGroup. Callers match on the real error type, so unwrap it here.
+    """
+    source = McpTools(mcp_url) if via == "mcp" else LocalTools()
+    try:
+        async with source:
+            yield source
+    except BaseExceptionGroup as group:
+        raise _first_leaf(group) from None

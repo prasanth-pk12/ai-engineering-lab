@@ -26,6 +26,14 @@ LLM_MODEL=              # blank = nvidia/nemotron-3.5-super-vl:free. It MUST sup
 TOOLS_VIA=local         # local = call the tools directly, mcp = go through the MCP server
 ```
 
+**Fallback key (optional).** Free keys have a daily limit. If you have a second key, add it and the app switches to it when the first fails:
+
+```
+OPENROUTER_API_KEY_FALLBACK=sk-or-v1-...second key...
+```
+
+It switches on HTTP 401, 402, 403 and 429 (bad key, no credit, rate or daily limit). Other errors, such as a bad request, would fail the same way with any key, so they are not retried. A failed key is skipped for 5 minutes, so later requests do not wait on it. Keys are never logged. `GET /health` shows `"api_keys": 2` when the fallback is configured.
+
 **2. Build and start** the four services (first build takes about a minute):
 
 ```
@@ -132,7 +140,7 @@ The scripts switch a fault on in the mock cloud (`POST /admin/faults`), run a qu
 
 | Symptom | Cause and fix |
 | --- | --- |
-| `LLM API error ... TooManyRequests` (429) | The free model's shared rate limit. The SDK already retried for 60 s. `particle-ai/particle-1:free` (v1's default) and the Gemma models returned 429 on tool requests while testing v2. Wait, or set another tool-capable `LLM_MODEL`. |
+| `LLM API error ... TooManyRequests` (429) | The free model's shared rate limit, or the key's daily free limit (the message says `free-models-per-day`). Add a fallback key (quick start step 1) or wait. The SDK already retried for 60 s. `particle-ai/particle-1:free` (v1's default) and the Gemma models returned 429 on tool requests while testing v2. Wait, or set another tool-capable `LLM_MODEL`. |
 | The model never calls tools | Its model does not support tool calling. Run `docker compose exec app python -m scripts.probe_tools` to see which free models do. |
 | Changed `LLM_MODEL` in `.env` but nothing changed | Run `docker compose up -d --force-recreate app`. Check that `.env` does not still pin an old model: `curl http://127.0.0.1:8010/health` shows the model in use. |
 | `MCP server error` | The `mcp` container is down. `docker compose up -d mcp`. |

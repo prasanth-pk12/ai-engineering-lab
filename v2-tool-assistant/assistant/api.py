@@ -11,7 +11,10 @@ app = FastAPI(title="Tool-using assistant v2")
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model": config.LLM_MODEL, "tools_via": config.TOOLS_VIA}
+    return {
+        "status": "ok", "model": config.LLM_MODEL, "tools_via": config.TOOLS_VIA,
+        "api_keys": len(config.OPENROUTER_API_KEYS),  # 2 means the fallback key is configured
+    }
 
 
 @app.post("/ask", response_model=AskResponse)
@@ -26,7 +29,8 @@ async def ask_endpoint(req: AskRequest):
         raise HTTPException(502, f"model output rejected: {e}")
     except (OpenRouterError, NoResponseError) as e:
         raise HTTPException(502, f"LLM API error: {e}")
-    except Exception as e:  # MCP server down, network trouble reaching it, ...
+    except Exception as e:
+        # Reaching here with via=mcp means the MCP connection itself failed (server down, refused, ...).
         if via == "mcp":
             raise HTTPException(502, f"MCP server error: {type(e).__name__}: {e}")
         raise
