@@ -1,0 +1,9 @@
+openrouter
+pydantic>=2
+fastapi
+uvicorn
+httpx
+mcp
+python-dotenv
+pytest
+pytest-asyncio

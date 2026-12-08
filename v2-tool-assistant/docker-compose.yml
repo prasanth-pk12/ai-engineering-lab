@@ -1,0 +1,46 @@
+name: v2-tool-assistant
+
+# All three services use the same image; only the command differs.
+x-common: &common
+  build: .
+  image: v2-tool-assistant:dev
+  volumes:
+    - .:/work   # edit on the host, run in the container
+
+services:
+  mock-cloud:                       # stand-in for the cloud provider that owns the VMs
+    <<: *common
+    command: uvicorn mock_cloud.server:app --host 0.0.0.0 --port 8100 --reload
+    ports:
+      - "8100:8100"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mcp:                              # the VM tools, offered over MCP (streamable HTTP at /mcp)
+    <<: *common
+    environment:
+      CLOUD_URL: http://mock-cloud:8100
+    depends_on:
+      mock-cloud:
+        condition: service_healthy
+    ports:
+      - "8200:8200"
+    command: python -m mcp_server.server
+
+  app:                              # the assistant: asks the model, runs tools, validates the report
+    <<: *common
+    env_file: .env
+    environment:
+      CLOUD_URL: http://mock-cloud:8100
+      MCP_URL: http://mcp:8200/mcp
+    depends_on:
+      mock-cloud:
+        condition: service_healthy
+      mcp:
+        condition: service_started
+    ports:
+      - "8010:8010"
+    command: uvicorn assistant.api:app --host 0.0.0.0 --port 8010 --reload
