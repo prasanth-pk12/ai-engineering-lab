@@ -7,3 +7,4 @@ mcp
 python-dotenv
 pytest
 pytest-asyncio
+streamlit

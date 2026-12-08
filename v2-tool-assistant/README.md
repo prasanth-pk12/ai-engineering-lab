@@ -26,7 +26,7 @@ LLM_MODEL=              # blank = nvidia/nemotron-3.5-super-vl:free. It MUST sup
 TOOLS_VIA=local         # local = call the tools directly, mcp = go through the MCP server
 ```
 
-**2. Build and start** the three services (first build takes about a minute):
+**2. Build and start** the four services (first build takes about a minute):
 
 ```
 docker compose up -d --build
@@ -45,12 +45,25 @@ curl http://127.0.0.1:8010/health      # assistant
 | `mock-cloud` | <http://127.0.0.1:8100/docs> | The fake cloud provider that owns the VMs |
 | `mcp` | `http://127.0.0.1:8200/mcp` | The VM tools as an MCP server (streamable HTTP) |
 | `app` | <http://127.0.0.1:8010/docs> | The assistant API: `POST /ask` |
+| `ui` | <http://127.0.0.1:8511> | Streamlit page: ask questions, see the tool calls, switch faults on |
 
-v2 runs beside v1: v1 uses ports 8000, 8501 and 5433, v2 uses 8010, 8100 and 8200.
+v2 runs beside v1: v1 uses ports 8000, 8501 and 5433, v2 uses 8010, 8100, 8200 and 8511.
 
 ## 2. Use it
 
 A question makes two model calls (choose tools, then write the report). On `nemotron-3.5-super-vl` that took 9 to 30 seconds. Free models vary, and a busy one can take minutes or return HTTP 429.
+
+### Web UI
+
+Open <http://127.0.0.1:8511>.
+
+1. Pick an **example question** (or write your own) and choose how tools are reached in the sidebar: `local` or `mcp`.
+2. Press **Ask**. The page shows the metrics for the run, a table of **every tool the model asked for** (arguments, result, time, characters sent back), then the summary, observations, possible causes and next checks.
+3. To try the break-it cases without a terminal, use **Break it: faults** in the sidebar. Choose Slow, Error or Huge logs, press **Apply fault**, then ask again and watch the tool table show `timeout`, `internal_error` or `response_too_large`. Choose **No fault** to put the cloud right.
+
+The sidebar also lists the mock fleet and shows whether the API is up and which model it uses. The UI only calls HTTP services (`POST /ask` and the mock cloud), so what it shows is exactly what the API returns.
+
+### Terminal
 
 **From the terminal** (shows which tools the model chose):
 
@@ -112,7 +125,7 @@ The scripts switch a fault on in the mock cloud (`POST /admin/faults`), run a qu
 | --- | --- |
 | Stop | `docker compose down` |
 | Rebuild after changing `requirements.txt` | `docker compose up -d --build` |
-| Watch logs | `docker compose logs -f app` (or `mcp`, `mock-cloud`) |
+| Watch logs | `docker compose logs -f app` (or `mcp`, `mock-cloud`, `ui`) |
 | Clear a stuck fault | `curl -X DELETE http://127.0.0.1:8100/admin/faults` |
 
 `mock-cloud` and `app` reload when you edit code. The `mcp` service does not, so after editing `mcp_server/` or `vmtools/` run `docker compose restart mcp`.
@@ -124,6 +137,8 @@ The scripts switch a fault on in the mock cloud (`POST /admin/faults`), run a qu
 | Changed `LLM_MODEL` in `.env` but nothing changed | Run `docker compose up -d --force-recreate app`. Check that `.env` does not still pin an old model: `curl http://127.0.0.1:8010/health` shows the model in use. |
 | `MCP server error` | The `mcp` container is down. `docker compose up -d mcp`. |
 | Tool errors named `cloud_unreachable` | The `mock-cloud` container is down. |
+| UI shows a red API status or "Could not reach the API" | The `app` container is down. `docker compose up -d app`, then check `docker compose logs app`. |
+| UI page does not load | `docker compose up -d ui`, then open <http://127.0.0.1:8511> (127.0.0.1, not localhost). |
 
 To check which free models can do tool calling right now (one small request each, retries off):
 
@@ -139,7 +154,10 @@ When this was tested, the three Nemotron models, `flint` and `lfm` answered with
 
 ```mermaid
 flowchart LR
-    You["You: terminal or curl"] --> APP
+    You["You: browser, terminal or curl"] -->|":8511"| UI["ui: Streamlit"]
+    UI -->|"POST /ask"| APP
+    UI -->|"fleet list, fault switch"| CLOUD
+    You --> APP
     subgraph Docker["docker compose"]
         APP["app: assistant, asks the model, validates the report"]
         MCP["mcp: MCP server, the VM tools"]

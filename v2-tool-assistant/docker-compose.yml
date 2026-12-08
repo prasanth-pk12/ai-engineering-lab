@@ -44,3 +44,14 @@ services:
     ports:
       - "8010:8010"
     command: uvicorn assistant.api:app --host 0.0.0.0 --port 8010 --reload
+
+  ui:                               # Streamlit page; only calls HTTP services, like any other client
+    <<: *common
+    environment:
+      API_URL: http://app:8010
+      CLOUD_URL: http://mock-cloud:8100
+    depends_on:
+      - app
+    ports:
+      - "8511:8501"                 # 8501 is v1's UI
+    command: streamlit run ui/streamlit_app.py --server.port 8501 --server.address 0.0.0.0 --server.headless true
