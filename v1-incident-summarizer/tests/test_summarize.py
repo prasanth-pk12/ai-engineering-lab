@@ -77,3 +77,12 @@ def test_hostile_log_cannot_close_the_logs_tag():
 
 def test_missing_logs_are_labelled():
     assert "<logs>(not provided)</logs>" in build_user_message("m", "", CHUNKS)
+
+
+def test_meta_records_model_and_what_was_retrieved():
+    chunks = [Chunk("data-volume-full", 2, "x" * 300, 0.1234)]
+    _, meta = generate_report("m", "l", chunks, client=FakeClient((GOOD, "stop")))
+    assert meta.model
+    assert meta.retrieved == [
+        {"source": "data-volume-full", "chunk_index": 2, "distance": 0.123, "snippet": "x" * 160}
+    ]

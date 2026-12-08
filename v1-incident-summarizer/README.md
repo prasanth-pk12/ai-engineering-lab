@@ -73,7 +73,7 @@ docker compose up -d app ui
 curl http://127.0.0.1:8000/health
 ```
 
-Expect `{"status":"ok"}`.
+Expect `{"status":"ok","model":"..."}`. The `model` field is the LLM the API will use.
 
 > Use `127.0.0.1`, not `localhost`. On this machine `localhost` resolves to IPv6 and returns an empty reply.
 
@@ -91,10 +91,32 @@ A summary takes **30 to 110 seconds** on a free model. This is normal.
 ### Web UI
 
 1. Pick a **sample incident** in the sidebar (or choose `(custom)` and type your own metrics and logs).
-2. Press **Summarize** and wait.
-3. Read the report: the summary, **observations** (facts), **possible causes** (hypotheses), next checks, and the runbooks it used.
+2. Press **Summarize** and wait 30 to 110 seconds.
+3. Read the report: the summary, **observations** (facts), **possible causes** (hypotheses) and next checks.
 
-The sidebar shows whether the API is reachable. The `injection` sample is flagged, so you can check the model ignores the hostile log line. The UI only calls the API, so everything it shows is exactly what `POST /summarize` returns.
+Under the report, the page shows what happened to produce it:
+
+| Shown | What it tells you |
+| --- | --- |
+| Answered in / Model call | Total time as the UI saw it, and the part spent in the model |
+| Model | Which LLM answered (the sidebar also shows it before you ask) |
+| Tokens in / out | What the request cost. This is what grows in break it 2 |
+| Attempts | 1 normally. 2 means the first reply was invalid and was retried once |
+| Retrieval | How long embedding the query and searching pgvector took |
+| Sent N log lines (X KB) | How much data actually went to the model |
+| Runbooks table | The 3 chunks retrieved for the prompt, closest first, with cosine distance. Also which runbooks the model cited |
+
+**Break it from the UI.** All five break-it exercises can be run without a terminal:
+
+| Break it | In the UI |
+| --- | --- |
+| 1 Missing data | Pick `no logs (break it 1)` in the sample list |
+| 2 Too much context | Tick **Bury the logs in noise** in the sidebar (500 to 5,000 lines) and press Summarize. Watch tokens and time |
+| 3 Wrong retrieval | The **retrieval probe** at the bottom of the page. It searches the runbooks with no model call. **Compare all three** shows the runbook's own words against plain words |
+| 4 Prompt injection | Pick `injection (break it 4)` |
+| 5 Broken JSON | Set **max_tokens override** to 40 in the sidebar. The page shows the clean `output truncated` error |
+
+The UI only calls the API, so everything it shows is what the API returns.
 
 ### API
 
@@ -120,10 +142,18 @@ Sample incidents live in `sample_data/`: `disk_full`, `oom_kill`, `cpu_runaway`,
 
 The response is an `IncidentReport`: `summary`, `observations` (facts), `possible_causes` (hypotheses), `next_checks`, `runbook_refs`.
 
+There are three more endpoints. `/summarize` itself is unchanged.
+
+| Endpoint | What it does |
+| --- | --- |
+| `POST /summarize/detailed` | The same report, plus `meta`: model, tokens in and out, attempts, model time, retrieval time and the retrieved runbook chunks with distances. The UI uses this |
+| `POST /retrieve` | Runbook search only, with no model call. Body: `{"query": "...", "k": 3}` |
+| `max_tokens` (optional field on both summarize endpoints) | Overrides the output limit. A tiny value is break it 5 |
+
 ## 3. Run the lab exercises
 
 ```
-docker compose run --rm app python -m pytest -q                  # 13 offline unit tests
+docker compose run --rm app python -m pytest -q                  # 16 offline unit tests
 docker compose run --rm app python -m scripts.chunk_experiment   # chunk-size comparison (no LLM call)
 docker compose run --rm app python -m break_it.b1_missing_data   # also b2 .. b5
 ```

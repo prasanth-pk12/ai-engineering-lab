@@ -40,6 +40,9 @@ class Meta:
     latency_s: float = 0.0
     attempts: int = 0
     sources: list[str] = field(default_factory=list)
+    model: str = ""
+    retrieval_ms: int = 0
+    retrieved: list[dict] = field(default_factory=list)  # source, chunk_index, distance, snippet
 
 
 def retrieval_query(metrics: str, logs: str) -> str:
@@ -98,7 +101,15 @@ def generate_report(
     max_tokens: int = DEFAULT_MAX_TOKENS,
 ) -> tuple[IncidentReport, Meta]:
     client = client or _make_client()
-    meta = Meta(sources=[c.source for c in chunks])
+    meta = Meta(
+        sources=[c.source for c in chunks],
+        model=LLM_MODEL,
+        retrieved=[
+            {"source": c.source, "chunk_index": c.chunk_index, "distance": round(c.distance, 3),
+             "snippet": c.content[:160].replace("\n", " ")}
+            for c in chunks
+        ],
+    )
     message = build_user_message(metrics, logs, chunks)
     last_error = ""
     start = time.perf_counter()
@@ -142,8 +153,12 @@ def generate_report(
 def summarize_with_meta(
     conn, metrics: str, logs: str = "", *, client=None, max_tokens: int = DEFAULT_MAX_TOKENS, k: int = 3
 ) -> tuple[IncidentReport, Meta]:
+    t0 = time.perf_counter()
     chunks = retrieve(conn, retrieval_query(metrics, logs), k=k)
-    return generate_report(metrics, logs, chunks, client=client, max_tokens=max_tokens)
+    retrieval_ms = round((time.perf_counter() - t0) * 1000)
+    report, meta = generate_report(metrics, logs, chunks, client=client, max_tokens=max_tokens)
+    meta.retrieval_ms = retrieval_ms
+    return report, meta
 
 
 def summarize(conn, metrics: str, logs: str = "", **kwargs) -> IncidentReport:
