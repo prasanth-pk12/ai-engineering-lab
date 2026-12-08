@@ -6,7 +6,8 @@ from dataclasses import dataclass, field
 
 from pydantic import ValidationError
 
-from app.config import LLM_MODEL, OPENROUTER_API_KEY
+from app.config import LLM_MODEL, OPENROUTER_API_KEYS
+from app.llm_client import shared_client
 from app.retrieve import Chunk, retrieve
 from app.schema import IncidentReport
 
@@ -65,24 +66,9 @@ def build_user_message(metrics: str, logs: str, chunks: list[Chunk]) -> str:
 
 
 def _make_client():
-    from openrouter import OpenRouter
-    from openrouter.utils import BackoffStrategy, RetryConfig
-
-    if not OPENROUTER_API_KEY:
+    if not OPENROUTER_API_KEYS:
         raise SummarizeError("OPENROUTER_API_KEY is not set (put it in .env)")
-    return OpenRouter(
-        api_key=OPENROUTER_API_KEY,
-        timeout_ms=120_000,
-        # Free models hit shared rate limits (429), so retry with backoff. All times in ms.
-        retry_config=RetryConfig(
-            "backoff",
-            BackoffStrategy(
-                initial_interval=1_000, max_interval=10_000, exponent=2.0, max_elapsed_time=60_000
-            ),
-            retry_connection_errors=True,
-            status_codes_override=["429", "500", "502", "503", "504"],
-        ),
-    )
+    return shared_client(OPENROUTER_API_KEYS)
 
 
 def _strip_fences(text: str) -> str:

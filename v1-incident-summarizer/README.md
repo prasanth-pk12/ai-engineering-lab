@@ -35,6 +35,14 @@ POSTGRES_PASSWORD=incident_dev
 
 `.env` is gitignored. Never paste the key into code or commit it.
 
+**Fallback key (optional).** Free keys have a daily limit. If you have a second key, add it and the app switches to it when the first fails:
+
+```
+OPENROUTER_API_KEY_FALLBACK=sk-or-v1-...second key...
+```
+
+It switches on HTTP 401, 402, 403 and 429 (bad key, no credit, rate or daily limit). Other errors, such as a bad request, would fail the same way with any key, so they are not retried. A failed key is skipped for 5 minutes, so later requests do not wait on it. Keys are never logged. `GET /health` shows `"api_keys": 2` when the fallback is configured.
+
 **2. Build the app image** (first time takes a few minutes; torch and the embedding stack are large):
 
 ```
@@ -189,7 +197,7 @@ Code is mounted into the containers and the API runs with `--reload`, so edits t
 | --- | --- |
 | `failed to connect to the docker API` | Docker Desktop is not running. Start it and wait. |
 | `curl: (52) Empty reply` on `localhost` | Use `127.0.0.1`. |
-| `502 ... LLM API error ... 429` | The free model's shared rate limit. Retry in a minute, or pick another: `docker compose run --rm app python -m scripts.probe_models`, then set `LLM_MODEL` in `.env` and recreate the app (below). |
+| `502 ... LLM API error ... 429` | The free model's shared rate limit, or the key's daily free limit (the message says `free-models-per-day`). Add a fallback key (quick start step 1) or wait. For the shared limit: Retry in a minute, or pick another: `docker compose run --rm app python -m scripts.probe_models`, then set `LLM_MODEL` in `.env` and recreate the app (below). |
 | `502 ... OPENROUTER_API_KEY is not set` | Key is missing or blank in `.env`. |
 | `502 ... output truncated` | Model hit `max_tokens`. Expected for `b5`; otherwise raise `DEFAULT_MAX_TOKENS` in `app/summarize.py`. |
 | `502 ... invalid output after 2 attempts` | The model did not return valid JSON twice. Try another `LLM_MODEL`. |

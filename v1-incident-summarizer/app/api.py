@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
 from openrouter.errors import NoResponseError, OpenRouterError
 
-from app.config import LLM_MODEL
+from app.config import LLM_MODEL, OPENROUTER_API_KEYS
 from app.db import connect, init_schema
 from app.retrieve import retrieve
 from app.schema import (
@@ -29,7 +29,7 @@ app = FastAPI(title="Incident summarizer v1", lifespan=lifespan)
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "model": LLM_MODEL}
+    return {"status": "ok", "model": LLM_MODEL, "api_keys": len(OPENROUTER_API_KEYS)}
 
 
 def _run(req: SummarizeRequest):

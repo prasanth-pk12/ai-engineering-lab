@@ -8,6 +8,8 @@ DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql://incident:incident_dev@localhost:5433/incident_lab"
 )
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY")
+OPENROUTER_API_KEY_FALLBACK = os.environ.get("OPENROUTER_API_KEY_FALLBACK")  # used if the first key fails
+OPENROUTER_API_KEYS = [k for k in (OPENROUTER_API_KEY, OPENROUTER_API_KEY_FALLBACK) if k]
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 # Free models come and go: `python -m scripts.list_models` shows what is available now.
 LLM_MODEL = os.environ.get("LLM_MODEL") or "particle-ai/particle-1:free"
